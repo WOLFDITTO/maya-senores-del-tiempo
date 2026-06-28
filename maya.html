@@ -1238,6 +1238,15 @@ if (document.readyState === 'loading') {
     src.src = A.video; src.type = 'video/mp4';
     vid.appendChild(src);
     heroPin.insertBefore(vid, heroPin.firstChild);
+    // Seamless loop: crossfade opacity at both ends so the restart is invisible
+    const VID_MAX = 0.28, FADE = 1.8;
+    vid.addEventListener('timeupdate', () => {
+      if (!vid.duration) return;
+      const t = vid.currentTime, d = vid.duration;
+      const fadeIn  = Math.min(1, t / FADE);
+      const fadeOut = Math.min(1, (d - t) / FADE);
+      vid.style.opacity = (Math.min(fadeIn, fadeOut) * VID_MAX).toFixed(3);
+    });
   }
 
   /* ── Asset 02: Pyramid wireframe (container #pyr is animated by GSAP, children safe to swap) ── */
