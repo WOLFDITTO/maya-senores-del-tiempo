@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAYA — Señores del Tiempo</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --jade: #00C896;
+      --gold: #D4AF37;
+      --stone: #8B7355;
+      --cream: #E8DCC8;
+      --bg: #0B0B0B;
+    }
+    html { scroll-behavior: auto; }
+    body {
+      background: var(--bg);
+      color: var(--cream);
+      font-family: 'Courier New', Courier, monospace;
+      overflow-x: hidden;
+    }
+
+    /* ── STICKY SCENE PATTERN ── */
+    .scene { position: relative; }
+    .pin {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #s0 { height: 400vh; }
+    #s1 { height: 520vh; }
+    #s2 { height: 620vh; }
+    #s3 { height: 500vh; }
+    #s4 { height: 520vh; }
+    #s5 { height: 540vh; }
+    #s6 { height: 500vh; }
+    #s7 { height: 480vh; }
+
+    /* ── LOADER ── */
+    #loader {
+      position: fixed; inset: 0;
+      background: var(--bg);
+      z-index: 999;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 16px;
+    }
+    .ld-sq {
+      width: 52px; height: 52px;
+      border: 1px solid var(--jade);
+      transform: rotate(45deg);
+      animation: ldp 1.5s ease-in-out infinite;
+    }
+    .ld-t { font-size: 9px; letter-spacing: 6px; color: var(--jade); text-transform: uppercase; }
+    @keyframes ldp {
+      0%, 100% { opacity: .2; transform: rotate(45deg) scale(.85); }
+      50%       { opacity: 1;  transform: rotate(45deg) scale(1.1); }
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      padding: 22px 40px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none;
+    }
+    .nv-logo { font-size: 10px; letter-spacing: 4px; text-transform: uppercase; color: var(--cream); opacity: .7; }
+    .nv-r    { display: flex; align-items: center; gap: 10px; font-size: 9px; letter-spacing: 2px; color: var(--jade); }
+    .pbr     { width: 80px; height: 1px; background: rgba(0,200,150,.12); overflow: hidden; }
+    .pbf     { height: 100%; background: var(--jade); transform: scaleX(0); transform-origin: left; transition: transform .1s linear; }
+
+    /* ── HUD ── */
+    .hud {
+      position: fixed; bottom: 22px; right: 40px;
+      z-index: 100;
+      font-size: 8px; letter-spacing: 2px; color: var(--jade);
+      opacity: .35; text-align: right; line-height: 2; text-transform: uppercase;
+    }
+
+    /* ── GRID BG ── */
+    .grid-bg {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,200,150,.013) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,200,150,.013) 1px, transparent 1px);
+      background-size: 58px 58px;
+    }
+
+    /* ── CHAR SPLIT ── */
+    .char { display: inline-block; overflow: hidden; vertical-align: top; }
+    .ci   { display: inline-block; transform: translateY(105%); }
+
+    /* ── UTILITIES ── */
+    .wc  { will-change: transform, opacity; }
+    .sd  { position: absolute; font-size: 7px; letter-spacing: 3px; text-transform: uppercase; writing-mode: vertical-lr; color: var(--cream); opacity: .1; pointer-events: none; }
+    .sd-r { right: 32px; top: 50%; transform: translateY(-50%); }
+    .sd-l { left: 32px; top: 50%; transform: translateY(-50%); }
+    .sec-num  { font-size: 8px; letter-spacing: 4px; color: var(--gold); text-transform: uppercase; margin-bottom: 14px; }
+    .sec-body { font-size: clamp(13px, 1.1vw, 16px); color: var(--cream); opacity: .65; line-height: 1.9; margin-top: 18px; max-width: 420px; text-align: justify; }
+
+    /* ── HERO ── */
+    #hero-bg {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 0;
+    }
+    #hero-bg h1 {
+      font-size: clamp(76px, 17vw, 260px);
+      font-weight: 900; text-transform: uppercase;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(212,175,55,.07);
+      line-height: .88; text-align: center;
+      letter-spacing: -.02em; user-select: none;
+    }
+    #pyr     { position: absolute; width: clamp(380px, 34vw, 600px); height: clamp(380px, 34vw, 600px); z-index: 2; }
+    #pyr-int { position: absolute; width: clamp(260px, 24vw, 400px); height: clamp(260px, 24vw, 400px); opacity: 0; z-index: 3; }
+    .hero-ov { position: absolute; bottom: 56px; left: 56px; z-index: 5; }
+    .hero-ey { font-size: 8px; letter-spacing: 5px; color: var(--jade); text-transform: uppercase; margin-bottom: 10px; }
+    .hero-sub { font-size: clamp(13px, 1.7vw, 20px); opacity: .5; line-height: 1.75; max-width: 340px; }
+    .sc-ind {
+      position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 10;
+    }
+    .sc-ln  { width: 1px; height: 40px; background: linear-gradient(var(--jade), transparent); animation: scln 2s ease-in-out infinite; }
+    .sc-t   { font-size: 7px; letter-spacing: 4px; text-transform: uppercase; opacity: .35; }
+    @keyframes scln {
+      0%, 100% { transform: scaleY(0); transform-origin: top; opacity: 0; }
+      50%       { transform: scaleY(1); transform-origin: top; opacity: 1; }
+    }
+
+    /* ── COSMO ── */
+    #cosmo-txt { position: absolute; top: 0; bottom: 0; left: 56px; margin-top: auto; margin-bottom: auto; height: fit-content; z-index: 5; max-width: 400px; }
+    #cosmo-txt h2 { font-size: clamp(32px, 4.5vw, 68px); font-weight: 700; line-height: 1.1; text-transform: uppercase; letter-spacing: -.01em; }
+    #cal-wrap { position: absolute; right: 4%; top: 50%; transform: translateY(-50%); width: clamp(500px, 46vw, 780px); height: clamp(500px, 46vw, 780px); }
+
+    /* ── LAYERS ── */
+    #lyr-ttl { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); text-align: center; z-index: 10; }
+    #lyr-ttl h2 { font-size: clamp(14px, 1.9vw, 28px); font-weight: 700; line-height: 1.1; text-transform: uppercase; letter-spacing: -.01em; text-align: center; }
+    #lyr-wrap { position: absolute; width: 600px; height: 375px; }
+    .a-lyr { position: absolute; inset: 0; border: 1px solid; }
+    #gl0 { border-color: rgba(139,115,85,.72); background: rgba(58,48,40,.35); }
+    #gl1 { border-color: rgba(0,200,150,.45);  background: rgba(0,200,150,.03); }
+    #gl2 { border-color: rgba(212,175,55,.45); background: rgba(212,175,55,.03); }
+    #gl3 { border-color: rgba(255,255,255,.18); background: transparent; }
+    .lc  { width: 100%; height: 100%; position: relative; }
+    .lid { position: absolute; top: 11px; left: 14px; font-size: 9px; letter-spacing: 3px; text-transform: uppercase; opacity: .45; }
+    .llb { position: absolute; bottom: 11px; right: 14px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; opacity: .72; text-align: right; }
+    .lvis { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #lyr-lgd {
+      position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 30px; opacity: 0;
+    }
+    .lgd-i { font-size: 8px; letter-spacing: 2px; text-transform: uppercase; text-align: center; line-height: 1.9; }
+
+    /* ── GLYPH ── */
+    #gph-txt { position: absolute; top: 0; bottom: 0; left: 56px; margin-top: auto; margin-bottom: auto; height: fit-content; z-index: 5; max-width: 540px; }
+    #gph-txt h2 { font-size: clamp(28px, 4vw, 58px); font-weight: 700; line-height: 1.1; text-transform: uppercase; letter-spacing: -.01em; }
+    #stela { position: absolute; right: 14%; top: 50%; transform: translateY(-50%); width: clamp(300px, 22vw, 420px); height: clamp(520px, 38vw, 730px); }
+    .gl { position: absolute; inset: 0; }
+    #gt { border: 1px solid rgba(139,115,85,.52); }
+    #gr { border: 1px solid rgba(0,200,150,.42); }
+    #gp { border: 1px solid rgba(212,175,55,.42); }
+    #annot {
+      position: absolute; right: 7%; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 20px;
+      opacity: 0; max-width: 148px;
+    }
+    .an-i { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; padding-left: 11px; line-height: 1.8; }
+
+    /* ── ASTRONOMÍA ── */
+    #astro-txt { position: absolute; top: 0; bottom: 0; left: 56px; margin-top: auto; margin-bottom: auto; height: fit-content; z-index: 5; max-width: 400px; }
+    #astro-txt h2 { font-size: clamp(32px, 4.5vw, 68px); font-weight: 700; line-height: 1.1; text-transform: uppercase; letter-spacing: -.01em; }
+    #astro-obs { position: absolute; right: 5%; top: 50%; transform: translateY(-50%); width: clamp(360px, 38vw, 600px); height: clamp(360px, 38vw, 600px); z-index: 2; }
+    #astro-obs img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #codex-img { position: absolute; right: 6%; bottom: 9%; width: clamp(160px, 14vw, 260px); height: clamp(220px, 19vw, 350px); z-index: 3; border: 1px solid rgba(139,83,30,.4); }
+    #codex-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* ── POPOL VUH ── */
+    #pvuh-txt { position: absolute; top: 0; bottom: 0; left: 56px; margin-top: auto; margin-bottom: auto; height: fit-content; z-index: 5; max-width: 400px; }
+    #pvuh-txt h2 { font-size: clamp(32px, 4.5vw, 68px); font-weight: 700; line-height: 1.1; text-transform: uppercase; letter-spacing: -.01em; }
+    #ceiba-img { position: absolute; right: 9%; top: 50%; transform: translateY(-50%); width: clamp(240px, 20vw, 360px); height: clamp(330px, 28vw, 490px); z-index: 2; border: 1px solid rgba(0,200,150,.25); }
+    #ceiba-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #xibalba-img { position: absolute; right: 5%; bottom: 7%; width: clamp(190px, 15vw, 270px); height: clamp(255px, 20vw, 360px); z-index: 3; border: 1px solid rgba(0,200,150,.18); }
+    #xibalba-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #twins-img { position: absolute; right: 28%; top: 50%; transform: translateY(-50%); width: clamp(160px, 13vw, 230px); height: clamp(220px, 18vw, 310px); z-index: 4; border: 1px solid rgba(0,200,150,.2); opacity: 0; }
+    #twins-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* ── CIUDADES ── */
+    #cities-txt { position: absolute; top: 0; bottom: 0; left: 56px; margin-top: auto; margin-bottom: auto; height: fit-content; z-index: 5; max-width: 400px; }
+    #cities-txt h2 { font-size: clamp(32px, 4.5vw, 68px); font-weight: 700; line-height: 1.1; text-transform: uppercase; letter-spacing: -.01em; }
+    #tikal-img { position: absolute; right: 4%; top: 50%; transform: translateY(-50%); width: clamp(420px, 44vw, 720px); height: clamp(420px, 44vw, 720px); z-index: 2; }
+    #tikal-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #copan-img { position: absolute; right: 5%; bottom: 7%; width: clamp(180px, 15vw, 270px); height: clamp(245px, 20vw, 360px); z-index: 3; border: 1px solid rgba(139,115,85,.38); }
+    #copan-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* ── COLAPSO ── */
+    #collapse-bg { position: absolute; inset: 0; z-index: 0; }
+    #collapse-bg img { width: 100%; height: 100%; object-fit: cover; opacity: 0; display: block; }
+    #collapse-overlay { position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgba(11,11,11,.88) 65%); z-index: 1; pointer-events: none; }
+    #collapse-txt { position: relative; z-index: 5; text-align: center; max-width: 760px; padding: 0 40px; }
+    #collapse-txt h2 { font-size: clamp(36px, 6vw, 96px); font-weight: 900; line-height: 1.05; text-transform: uppercase; letter-spacing: -.02em; }
+    #stela-decay { position: absolute; right: 6%; top: 50%; transform: translateY(-50%); width: clamp(170px, 14vw, 250px); height: clamp(290px, 24vw, 430px); z-index: 4; border: 1px solid rgba(58,48,40,.38); }
+    #stela-decay img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* ── FOOTER ── */
+    #footer-s {
+      position: relative; overflow: hidden;
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #ftr-bg { position: absolute; inset: 0; z-index: 0; }
+    #ftr-bg img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .38; filter: saturate(.55); }
+    #ftr-overlay {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 50%, rgba(0,200,150,.06) 0%, transparent 70%),
+        linear-gradient(rgba(11,11,11,.72) 0%, rgba(11,11,11,.32) 45%, rgba(11,11,11,.82) 100%);
+    }
+    #ftr-content { position: relative; z-index: 2; text-align: center; padding: 110px 40px; }
+    .ft-t {
+      font-size: clamp(96px, 18vw, 260px);
+      font-weight: 900; text-transform: uppercase;
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--jade);
+      filter: drop-shadow(0 0 40px rgba(0,200,150,.25)) drop-shadow(0 0 12px rgba(0,200,150,.18));
+      letter-spacing: -.02em; text-align: center; line-height: 1;
+    }
+    .ft-sub { font-size: clamp(11px, 1.1vw, 16px); letter-spacing: 8px; color: var(--jade); opacity: .45; text-transform: uppercase; margin-top: 32px; text-align: center; }
+    .ft-m  { font-size: 8px; letter-spacing: 3px; color: var(--cream); opacity: .18; text-transform: uppercase; margin-top: 48px; text-align: center; }
+    .ft-ph { font-size: 7px; letter-spacing: 1.5px; color: var(--jade); opacity: .12; margin-top: 52px; text-align: center; line-height: 2.2; }
+
+
+    /* ── MOBILE: prevent text cutoff ── */
+    @media (max-width: 900px) {
+      /* Top-align all text panels instead of vertical-center */
+      #cosmo-txt,
+      #gph-txt,
+      #astro-txt,
+      #pvuh-txt,
+      #cities-txt {
+        left: 0;
+        right: 0;
+        padding: 0 18px;
+        max-width: 100vw;
+      }
+
+      #cosmo-txt h2, #gph-txt h2,
+      #astro-txt h2, #pvuh-txt h2, #cities-txt h2 {
+        font-size: clamp(22px, 7vw, 36px);
+        line-height: 1.08;
+      }
+
+      .sec-body {
+        font-size: 11px;
+        line-height: 1.7;
+        margin-top: 10px;
+        max-width: 100%;
+      }
+
+      #cal-wrap, #stela, #annot,
+      #astro-obs, #codex-img,
+      #ceiba-img, #xibalba-img, #twins-img,
+      #tikal-img, #copan-img,
+      #stela-decay { display: none; }
+
+      #lyr-ttl { top: 12px; }
+      #lyr-wrap { top: 56px; transform: none; }
+
+      #collapse-txt {
+        padding: 68px 24px 0;
+        align-self: flex-start;
+        max-width: 100%;
+      }
+      #collapse-txt h2 { font-size: clamp(22px, 8vw, 40px); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Blueprint grid -->
+<div class="grid-bg" aria-hidden="true"></div>
+
+<!-- Transition overlay placeholder -->
+<div id="loader" aria-label="Cargando experiencia Maya">
+  <div class="ld-sq"></div>
+  <div class="ld-t">Iniciando Línea de Tiempo</div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nv-logo">Maya — Señores del Tiempo</div>
+  <div class="nv-r">
+    <span id="slbl">00 / Intro</span>
+    <div class="pbr"><div class="pbf" id="pbf"></div></div>
+    <span id="ppct">0%</span>
+  </div>
+</nav>
+
+<!-- HUD -->
+<div class="hud">
+  <div id="hscn">SCN_00</div>
+  <div id="hprg">PRG_0.000</div>
+  <div>19°30'N · 88°18'W</div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     SCENE 00: HERO — Señores del Tiempo
+═══════════════════════════════════════════ -->
+<section id="s0" class="scene">
+  <div class="pin">
+
+    <!-- Brutalist background title -->
+    <div id="hero-bg" aria-hidden="true">
+      <h1 id="hbt">SEÑORES<br>DEL<br>TIEMPO</h1>
+    </div>
+
+    <!-- Pyramid wireframe placeholder -->
+    <div id="pyr" class="wc" aria-label="Pirámide Maya — wireframe placeholder, id=maya-pyramid-container">
+      <svg viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="gg">
+            <feGaussianBlur stdDeviation="2.8" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g stroke="#D4AF37" stroke-width=".75" fill="none">
+          <polygon points="160,40 20,268 300,268" fill="rgba(212,175,55,.025)" filter="url(#gg)"/>
+          <line x1="160" y1="40" x2="160" y2="268" stroke-width=".3" opacity=".3"/>
+          <line x1="90" y1="194" x2="230" y2="194" stroke-width=".3" opacity=".3"/>
+          <line x1="116" y1="152" x2="204" y2="152" stroke-width=".3" opacity=".3"/>
+          <line x1="138" y1="100" x2="182" y2="100" stroke-width=".3" opacity=".3"/>
+          <polyline points="20,268 90,194 116,152 138,100 160,40" stroke-width=".6" opacity=".5"/>
+          <polyline points="300,268 230,194 204,152 182,100 160,40" stroke-width=".6" opacity=".5"/>
+          <rect x="143" y="29" width="34" height="20" fill="rgba(212,175,55,.1)"/>
+          <line x1="146" y1="268" x2="146" y2="40" stroke-width=".25" opacity=".14" stroke-dasharray="2,4"/>
+          <line x1="174" y1="268" x2="174" y2="40" stroke-width=".25" opacity=".14" stroke-dasharray="2,4"/>
+        </g>
+        <polygon points="160,40 20,268 300,268" stroke="#D4AF37" stroke-width="1.3" fill="none" opacity=".16" filter="url(#gg)"/>
+        <g stroke="#00C896" stroke-width=".5" opacity=".6">
+          <line x1="9" y1="9" x2="28" y2="9"/><line x1="9" y1="9" x2="9" y2="28"/>
+          <line x1="311" y1="9" x2="292" y2="9"/><line x1="311" y1="9" x2="311" y2="28"/>
+          <line x1="9" y1="311" x2="28" y2="311"/><line x1="9" y1="311" x2="9" y2="292"/>
+          <line x1="311" y1="311" x2="292" y2="311"/><line x1="311" y1="311" x2="311" y2="292"/>
+        </g>
+        <circle cx="160" cy="40" r="3.2" fill="#D4AF37" opacity=".82"/>
+        <g stroke="#00C896" stroke-width=".45" opacity=".42">
+          <line x1="149" y1="40" x2="171" y2="40"/>
+          <line x1="160" y1="29" x2="160" y2="51"/>
+        </g>
+        <text x="160" y="308" font-size="6" fill="#D4AF37" opacity=".22" text-anchor="middle" font-family="Courier New" letter-spacing="2">id="maya-pyramid-container"</text>
+      </svg>
+    </div>
+
+    <!-- Interior chamber (revealed on scroll) -->
+    <div id="pyr-int" class="wc" aria-hidden="true">
+      <svg viewBox="0 0 230 230" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#00C896" stroke-width=".65" fill="none" opacity=".78">
+          <rect x="52" y="74" width="126" height="106" fill="rgba(0,200,150,.04)"/>
+          <rect x="82" y="114" width="66" height="44" fill="rgba(0,200,150,.07)"/>
+          <circle cx="115" cy="136" r="13" stroke="#D4AF37" stroke-width=".85" fill="rgba(212,175,55,.11)"/>
+          <line x1="72" y1="74" x2="115" y2="36" stroke-width=".4" stroke-dasharray="3,5"/>
+          <line x1="158" y1="74" x2="115" y2="36" stroke-width=".4" stroke-dasharray="3,5"/>
+        </g>
+        <text x="115" y="196" font-size="6" fill="#00C896" opacity=".35" text-anchor="middle" font-family="Courier New" letter-spacing="2">CÁMARA INTERIOR</text>
+      </svg>
+    </div>
+
+    <!-- Text overlay -->
+    <div class="hero-ov" id="hov">
+      <div class="hero-ey">01 — Mesoamérica · 2000 a.C.</div>
+      <p class="hero-sub">Arquitectura sagrada que conecta<br>el cosmos con la tierra.</p>
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="sc-ind" id="sci">
+      <div class="sc-ln"></div>
+      <span class="sc-t">scroll</span>
+    </div>
+
+    <div class="sd sd-r">Maya Clásico · 250–900 d.C.</div>
+    <div class="sd sd-l">Cosmogonía · Arquitectura · Matemáticas</div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SCENE 01: COSMOVISIÓN Y MATEMÁTICAS
+═══════════════════════════════════════════ -->
+<section id="s1" class="scene">
+  <div class="pin">
+
+    <!-- Left editorial text -->
+    <div id="cosmo-txt" style="opacity:0">
+      <div class="sec-num">— 02</div>
+      <h2 id="ch">COSMO<br>VISIÓN</h2>
+      <p class="sec-body">Los mayas desarrollaron un sistema conceptual del tiempo cíclico e infinito mediante las matemáticas vigesimales y la invención autónoma del cero. Su sofisticación astronómica les permitió calcular el año solar con asombrosa precisión, entrelazando el Haab' civil con el sagrado Tzolk'in para orquestar la agricultura, los rituales, las órbitas de Venus y las profecías del destino dinástico en la mística Cuenta Larga.</p>
+      <div style="margin-top:26px;font-size:8px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;opacity:.55">Tzolk'in · Haab' · Cuenta Larga</div>
+    </div>
+
+    <!-- Calendar rings placeholder -->
+    <div id="cal-wrap" aria-label="Calendario Maya — anillos concéntricos, id=maya-calendar-container">
+      <svg id="csvg" viewBox="0 0 480 480" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="jg">
+            <feGaussianBlur stdDeviation="1.8" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <!-- Rings (manipulated by JS) -->
+        <circle id="rh" cx="240" cy="240" r="224" stroke="#00C896" stroke-width=".7"  fill="none" opacity=".22"/>
+        <circle id="rt" cx="240" cy="240" r="186" stroke="#00C896" stroke-width="1"   fill="none" opacity=".32"/>
+        <circle id="rm" cx="240" cy="240" r="146" stroke="#D4AF37" stroke-width=".8"  fill="none" opacity=".28"/>
+        <circle id="ri" cx="240" cy="240" r="106" stroke="#D4AF37" stroke-width="1.1" fill="rgba(212,175,55,.025)" opacity=".48"/>
+        <circle id="rc" cx="240" cy="240" r="66"  stroke="#D4AF37" stroke-width="1"   fill="rgba(212,175,55,.05)"  opacity=".65"/>
+        <!-- Center sun glyph -->
+        <g id="ctr">
+          <circle cx="240" cy="240" r="29" stroke="#D4AF37" stroke-width="1" fill="rgba(212,175,55,.14)"/>
+          <circle cx="240" cy="240" r="8"  fill="#D4AF37" opacity=".62"/>
+          <g stroke="#D4AF37" stroke-width=".7" opacity=".4">
+            <line x1="240" y1="223" x2="240" y2="216"/><line x1="240" y1="257" x2="240" y2="264"/>
+            <line x1="223" y1="240" x2="216" y2="240"/><line x1="257" y1="240" x2="264" y2="240"/>
+            <line x1="229" y1="229" x2="224" y2="224"/><line x1="251" y1="229" x2="256" y2="224"/>
+            <line x1="229" y1="251" x2="224" y2="256"/><line x1="251" y1="251" x2="256" y2="256"/>
+          </g>
+        </g>
+        <!-- Tick mark groups (populated by JS) -->
+        <g id="htk" stroke="#00C896" stroke-width=".5" opacity=".2"></g>
+        <g id="nwm" stroke="#00C896" stroke-width=".5" opacity=".3"></g>
+        <!-- Labels -->
+        <text x="240" y="32"  font-size="6" fill="#00C896" opacity=".28" text-anchor="middle" font-family="Courier New" letter-spacing="2">HAAB' · 365 DÍAS</text>
+        <text x="240" y="70"  font-size="6" fill="#00C896" opacity=".28" text-anchor="middle" font-family="Courier New" letter-spacing="2">TZOLK'IN · 260 DÍAS</text>
+        <text x="240" y="110" font-size="6" fill="#D4AF37" opacity=".25" text-anchor="middle" font-family="Courier New" letter-spacing="2">CUENTA LARGA</text>
+        <text x="10" y="474"  font-size="5.5" fill="#00C896" opacity=".16" font-family="Courier New" letter-spacing="1">id="maya-calendar-container" // PLACEHOLDER — Awaiting Higgsfield Render</text>
+      </svg>
+    </div>
+
+    <div class="sd sd-r">Haab · Tzolk'in · Cuenta Larga</div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SCENE 02: CAPAS ARQUITECTÓNICAS
+═══════════════════════════════════════════ -->
+<section id="s2" class="scene">
+  <div class="pin">
+
+    <!-- Section header -->
+    <div id="lyr-ttl" style="opacity:0">
+      <div class="sec-num">— 03</div>
+      <h2 id="lh">ARQUITECTURA<br>EN CAPAS</h2>
+    </div>
+
+    <!-- 4-layer exploded container -->
+    <div id="lyr-wrap" aria-label="Cuatro capas arquitectónicas mayas">
+
+      <!-- Layer 0: Piedra Caliza Base -->
+      <div id="gl0" class="a-lyr wc">
+        <div class="lc">
+          <div class="lid" style="color:#8B7355">ESTRUCTURA</div>
+          <div class="lvis"></div>
+          <div class="llb" style="color:#8B7355">Base Monumental de Piedra Caliza</div>
+        </div>
+      </div>
+
+      <!-- Layer 1: Orientación Astronómica -->
+      <div id="gl1" class="a-lyr wc">
+        <div class="lc">
+          <div class="lid" style="color:#00C896">CÓSMICO</div>
+          <div class="lvis"></div>
+          <div class="llb" style="color:#00C896">Alineación y Ejes Astronómicos</div>
+        </div>
+      </div>
+
+      <!-- Layer 2: Estuco y Color -->
+      <div id="gl2" class="a-lyr wc">
+        <div class="lc">
+          <div class="lid" style="color:#D4AF37">ESTUCO</div>
+          <div class="lvis"></div>
+          <div class="llb" style="color:#D4AF37">Relieve de Estuco y Pigmentos Sagrados</div>
+        </div>
+      </div>
+
+      <!-- Layer 3: Significado Sagrado -->
+      <div id="gl3" class="a-lyr wc">
+        <div class="lc">
+          <div class="lid" style="color:rgba(255,255,255,.5)">SIMBOLISMO</div>
+          <div class="lvis"></div>
+          <div class="llb" style="color:rgba(255,255,255,.4)">Crestonería y Espacio Sagrado Exterior</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer legend -->
+    <div id="lyr-lgd">
+      <div class="lgd-i" style="color:#8B7355">I<br><span style="opacity:.4;font-size:7px">Cimentación</span></div>
+      <div class="lgd-i" style="color:#00C896">II<br><span style="opacity:.4;font-size:7px">Solsticios</span></div>
+      <div class="lgd-i" style="color:#D4AF37">III<br><span style="opacity:.4;font-size:7px">Cinabrio</span></div>
+      <div class="lgd-i" style="color:white">IV<br><span style="opacity:.4;font-size:7px">Kukulkán</span></div>
+    </div>
+
+    <div class="sd sd-r">Chichén Itzá · Tikal · Palenque</div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SCENE 03: GLYPH DISASSEMBLY — La Estela
+═══════════════════════════════════════════ -->
+<section id="s3" class="scene">
+  <div class="pin">
+
+    <!-- Left editorial text -->
+    <div id="gph-txt" style="opacity:0">
+      <div class="sec-num">— 04</div>
+      <h2 id="gh">EL GLIFO<br>Y LA ESTELA</h2>
+      <p class="sec-body">Las estelas mayas son monumentos de piedra esculpida que funcionan como palimpsestos cronológicos logosilábicos. Combinan logogramas y signos fonéticos para codificar con exactitud matemática el ascenso al trono de reyes sagrados, pactos dinásticos, matrimonios rituales y victorias bélicas a lo largo de los siglos clásicos — como los registros de K'inich Janaab' Pakal en Palenque.</p>
+    </div>
+
+    <!-- Stela / Glyph placeholder -->
+    <div id="stela" aria-label="Estela Maya con tres capas, id=glyph-stone-base/relief/pigment">
+
+      <!-- Layer: Stone base -->
+      <div id="gt" class="gl wc">
+        <svg viewBox="0 0 265 460" width="265" height="460" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="265" height="460" fill="rgba(58,48,40,.28)"/>
+          <g stroke="#5C5040" stroke-width=".3" opacity=".28">
+            <line x1="0" y1="58"  x2="265" y2="58"/>
+            <line x1="0" y1="116" x2="265" y2="116"/>
+            <line x1="0" y1="174" x2="265" y2="174"/>
+            <line x1="0" y1="232" x2="265" y2="232"/>
+            <line x1="0" y1="290" x2="265" y2="290"/>
+            <line x1="0" y1="348" x2="265" y2="348"/>
+            <line x1="0" y1="406" x2="265" y2="406"/>
+          </g>
+          <text x="132" y="448" font-size="5.5" fill="#8B7355" opacity=".32" text-anchor="middle" font-family="Courier New" letter-spacing="1">id="glyph-stone-base"</text>
+        </svg>
+      </div>
+
+      <!-- Layer: Relief carving -->
+      <div id="gr" class="gl wc">
+        <svg viewBox="0 0 265 460" width="265" height="460" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#00C896" stroke-width=".65" fill="none" opacity=".48">
+            <rect x="18" y="18"  width="106" height="106"/>
+            <rect x="140" y="18"  width="106" height="106"/>
+            <rect x="18" y="142" width="106" height="106"/>
+            <rect x="140" y="142" width="106" height="106"/>
+            <rect x="18" y="266" width="106" height="106"/>
+            <rect x="140" y="266" width="106" height="106"/>
+            <circle cx="71" cy="71" r="20"/>
+            <circle cx="193" cy="71" r="15"/>
+            <path d="M28,152 L71,196 L114,152 L71,216 Z"/>
+            <rect x="157" y="157" width="72" height="72" transform="rotate(45,193,193)"/>
+            <ellipse cx="71" cy="319" rx="33" ry="38"/>
+            <circle cx="59" cy="308" r="5"/>
+            <circle cx="83" cy="308" r="5"/>
+            <path d="M55,326 Q71,338 87,326"/>
+            <g stroke="#00C896" stroke-width="1">
+              <line x1="155" y1="282" x2="228" y2="282"/>
+              <line x1="155" y1="292" x2="228" y2="292"/>
+              <circle cx="165" cy="306" r="3" fill="#00C896"/>
+              <circle cx="181" cy="306" r="3" fill="#00C896"/>
+              <circle cx="197" cy="306" r="3" fill="#00C896"/>
+            </g>
+          </g>
+          <text x="132" y="448" font-size="5.5" fill="#00C896" opacity=".24" text-anchor="middle" font-family="Courier New" letter-spacing="1">id="glyph-relief"</text>
+        </svg>
+      </div>
+
+      <!-- Layer: Pigment -->
+      <div id="gp" class="gl wc">
+        <svg viewBox="0 0 265 460" width="265" height="460" xmlns="http://www.w3.org/2000/svg">
+          <rect x="18"  y="18"  width="106" height="106" fill="rgba(180,30,30,.1)"/>
+          <rect x="140" y="18"  width="106" height="106" fill="rgba(0,120,60,.1)"/>
+          <rect x="18"  y="142" width="106" height="106" fill="rgba(212,175,55,.1)"/>
+          <rect x="140" y="142" width="106" height="106" fill="rgba(180,30,30,.07)"/>
+          <g stroke="#D4AF37" stroke-width=".4" opacity=".35">
+            <rect x="18"  y="18"  width="106" height="106"/>
+            <rect x="140" y="18"  width="106" height="106"/>
+            <rect x="18"  y="142" width="106" height="106"/>
+            <rect x="140" y="142" width="106" height="106"/>
+            <rect x="18"  y="266" width="106" height="106"/>
+            <rect x="140" y="266" width="106" height="106"/>
+          </g>
+          <text x="132" y="448" font-size="5.5" fill="#D4AF37" opacity=".24" text-anchor="middle" font-family="Courier New" letter-spacing="1">id="glyph-pigment"</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Annotation labels -->
+    <div id="annot">
+      <div class="an-i" style="color:#8B7355;border-left:1px solid #8B7355">Monolito Caliza<br><span style="opacity:.45;font-size:6px;letter-spacing:1px">Núcleo Base</span></div>
+      <div class="an-i" style="color:#00C896;border-left:1px solid #00C896">Altorrelieve<br><span style="opacity:.45;font-size:6px;letter-spacing:1px">Inscripción Epigráfica</span></div>
+      <div class="an-i" style="color:#D4AF37;border-left:1px solid #D4AF37">Cromatismo<br><span style="opacity:.45;font-size:6px;letter-spacing:1px">Azul Maya Mineral</span></div>
+    </div>
+
+    <div class="sd sd-l">Palenque · K'inich Janaab' Pakal</div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SCENE 04: ASTRONOMÍA SAGRADA
+═══════════════════════════════════════════ -->
+<section id="s4" class="scene">
+  <div class="pin">
+
+    <div id="astro-txt" class="wc" style="opacity:0">
+      <div class="sec-num">— 05</div>
+      <h2 id="ah">ASTRONOMÍA<br>SAGRADA</h2>
+      <p class="sec-body">El Caracol de Chichén Itzá alineó sus ventanas al orto helíaco de Venus con precisión milimétrica. El Códice de Dresde registra 405 meses lunares en 24 páginas con apenas 34 segundos de error anual. Venus — Chak Ek', la Gran Estrella — dictaba las guerras sagradas y el destino de los reyes.</p>
+      <div style="margin-top:26px;font-size:8px;letter-spacing:3px;color:var(--jade);text-transform:uppercase;opacity:.55">Chak Ek' · Venus · Tzolk'in</div>
+    </div>
+
+    <div id="astro-obs" class="wc"></div>
+    <div id="codex-img" class="wc" style="opacity:0"></div>
+
+    <div class="sd sd-r">Chichén Itzá · Códice de Dresde</div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SCENE 05: EL POPOL VUH
+═══════════════════════════════════════════ -->
+<section id="s5" class="scene">
+  <div class="pin">
+
+    <div id="pvuh-txt" class="wc" style="opacity:0">
+      <div class="sec-num">— 06</div>
+      <h2 id="ph">EL POPOL<br>VUH</h2>
+      <p class="sec-body">El Popol Vuh narra cómo Tepeu y Gucumatz modelaron tres veces a la humanidad — de barro, madera y maíz sagrado. La Ceiba cósmica conecta los nueve pisos de Xibalbá con la tierra y los trece cielos. Los Héroes Gemelos derrotaron a los señores de la muerte, fundando el orden que rige el tiempo maya.</p>
+      <div style="margin-top:26px;font-size:8px;letter-spacing:3px;color:var(--jade);text-transform:uppercase;opacity:.55">Tepeu · Gucumatz · Xibalbá</div>
+    </div>
+
+    <div id="ceiba-img" class="wc"></div>
+    <div id="xibalba-img" class="wc" style="opacity:0"></div>
+    <div id="twins-img" class="wc"></div>
+
+    <div class="sd sd-l">Hunahpu · Xbalanqué · Ceiba Sagrada</div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SCENE 06: CIUDADES DEL PODER
+═══════════════════════════════════════════ -->
+<section id="s6" class="scene">
+  <div class="pin">
+
+    <div id="cities-txt" class="wc" style="opacity:0">
+      <div class="sec-num">— 07</div>
+      <h2 id="cih">CIUDADES<br>DEL PODER</h2>
+      <p class="sec-body">Tikal y Calakmul lideraban confederaciones rivales en guerra permanente. Tikal albergó 100,000 habitantes; la Escalera Jeroglífica de Copán tiene 2,200 glifos — el texto precolombino más largo de América. Cada ciudad era un cosmos en miniatura orientado a los puntos cardinales sagrados.</p>
+      <div style="margin-top:26px;font-size:8px;letter-spacing:3px;color:var(--stone);text-transform:uppercase;opacity:.55">Tikal · Palenque · Copán · Uxmal</div>
+    </div>
+
+    <div id="tikal-img" class="wc"></div>
+    <div id="copan-img" class="wc" style="opacity:0"></div>
+
+    <div class="sd sd-r">Guerras Estelares · 250–900 d.C.</div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SCENE 07: EL GRAN SILENCIO
+═══════════════════════════════════════════ -->
+<section id="s7" class="scene">
+  <div class="pin">
+
+    <div id="collapse-bg" aria-hidden="true">
+      <img id="collapse-bg-img" alt="Templo Maya en la selva">
+    </div>
+    <div id="collapse-overlay" aria-hidden="true"></div>
+
+    <div id="collapse-txt" class="wc" style="opacity:0">
+      <div class="sec-num" style="text-align:center">— 08</div>
+      <h2 id="collh">EL GRAN<br>SILENCIO</h2>
+      <p class="sec-body" style="text-align:center;margin:18px auto 0">Entre 800 y 950 d.C., más de cuarenta ciudades mayas fueron abandonadas en menos de un siglo. Sequías prolongadas, guerras intestinas, deforestación y colapso político conspiraron para disolver uno de los imperios más sofisticados de la historia humana. Sus templos quedaron en silencio — absorbidos lentamente por la selva que alguna vez dominaron.</p>
+    </div>
+
+    <div id="stela-decay" class="wc" style="opacity:0"></div>
+
+    <div class="sd sd-l">800–950 d.C. · El Misterio del Colapso</div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════ -->
+<section id="footer-s">
+  <div id="ftr-bg" aria-hidden="true"><img id="ftr-bg-img" alt=""></div>
+  <div id="ftr-overlay" aria-hidden="true"></div>
+  <div id="ftr-content">
+    <div style="font-size:7px;letter-spacing:7px;color:var(--jade);text-transform:uppercase;margin-bottom:48px;opacity:.32">Mesoamérica · 2000 a.C. — 1697 d.C.</div>
+    <div class="ft-t" id="ftt" style="opacity:0;transform:translateY(34px)">MAYA</div>
+    <div class="ft-sub">Señores del Tiempo</div>
+    <div class="ft-m">Diseño Interactivo · Patrimonio Cultural · Scrollytelling</div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════
+     SCROLLYTELLING ENGINE
+═══════════════════════════════════════════ -->
+<script>
+'use strict';
+
+gsap.registerPlugin(ScrollTrigger);
+
+/* ─── UTILITIES ─────────────────────────────── */
+
+function splitChars(el) {
+  const html = el.innerHTML;
+  const segs = html.split('<br>');
+  el.innerHTML = '';
+  const all = [];
+  segs.forEach((seg, i) => {
+    const text = seg.replace(/<[^>]+>/g, '');
+    const words = text.split(' ');
+    words.forEach((word, wi) => {
+      if (wi > 0) el.appendChild(document.createTextNode(' '));
+      const ww = document.createElement('span');
+      ww.style.cssText = 'display:inline-block;white-space:nowrap;';
+      word.split('').forEach(c => {
+        const sp  = document.createElement('span'); sp.className = 'char';
+        const inn = document.createElement('span'); inn.className = 'ci';
+        inn.textContent = c;
+        sp.appendChild(inn);
+        ww.appendChild(sp);
+        all.push(inn);
+      });
+      el.appendChild(ww);
+    });
+    if (i < segs.length - 1) el.appendChild(document.createElement('br'));
+  });
+  return all;
+}
+
+function eOut(t, p) { p = p || 3; return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), p); }
+function prog(p, s, e) { return Math.max(0, Math.min(1, (p - s) / (e - s))); }
+
+/* ─── CALENDAR TICKS ─────────────────────────── */
+
+function buildCalTicks() {
+  const cx = 240, cy = 240;
+  const hg = document.getElementById('htk');
+  if (hg) {
+    for (let i = 0; i < 19; i++) {
+      const a = (i / 19) * Math.PI * 2 - Math.PI / 2;
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      ln.setAttribute('x1', cx + Math.cos(a) * 221); ln.setAttribute('y1', cy + Math.sin(a) * 221);
+      ln.setAttribute('x2', cx + Math.cos(a) * 210); ln.setAttribute('y2', cy + Math.sin(a) * 210);
+      hg.appendChild(ln);
+    }
+  }
+  const ng = document.getElementById('nwm');
+  if (ng) {
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2 - Math.PI / 2;
+      const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      dot.setAttribute('cx', cx + Math.cos(a) * 106); dot.setAttribute('cy', cy + Math.sin(a) * 106);
+      dot.setAttribute('r', 2); dot.setAttribute('fill', '#00C896');
+      ng.appendChild(dot);
+    }
+  }
+}
+
+/* ─── HUD UPDATE ──────────────────────────────── */
+
+const LABS = [
+  ['SCN_00', '00 / Intro'],
+  ['SCN_01', '01 / Cosmovisión'],
+  ['SCN_02', '02 / Arquitectura'],
+  ['SCN_03', '03 / Estela'],
+  ['SCN_04', '04 / Astronomía'],
+  ['SCN_05', '05 / Popol Vuh'],
+  ['SCN_06', '06 / Ciudades'],
+  ['SCN_07', '07 / Colapso']
+];
+
+function updateHUD(p, sc) {
+  const pct = Math.round(p * 100);
+  const pbf = document.getElementById('pbf');
+  if (pbf) pbf.style.transform = `scaleX(${p})`;
+  const ppct = document.getElementById('ppct');
+  if (ppct) ppct.textContent = pct + '%';
+  const hp = document.getElementById('hprg');
+  if (hp) hp.textContent = 'PRG_' + p.toFixed(3);
+  if (sc != null && LABS[sc]) {
+    const hs = document.getElementById('hscn'); if (hs) hs.textContent = LABS[sc][0];
+    const sl = document.getElementById('slbl'); if (sl) sl.textContent = LABS[sc][1];
+  }
+}
+
+/* ─── MAIN INIT ───────────────────────────────── */
+
+function init() {
+  buildCalTicks();
+
+  /* Loader out */
+  gsap.to('#loader', {
+    opacity: 0, duration: .75, ease: 'power2.in', delay: .3,
+    onComplete() { const l = document.getElementById('loader'); if (l) l.style.display = 'none'; }
+  });
+
+  /* ── SCENE 00: HERO ── */
+  const pyrEl  = document.getElementById('pyr');
+  const pyrInt = document.getElementById('pyr-int');
+  const hbtEl  = document.getElementById('hbt');
+  const hovEl  = document.getElementById('hov');
+  const sciEl  = document.getElementById('sci');
+  const hbtChars = splitChars(hbtEl);
+
+  gsap.set(hbtChars, { y: '105%', opacity: 0 });
+  gsap.set(pyrEl,    { scale: .55, opacity: 0, y: 26 });
+  gsap.set(pyrInt,   { opacity: 0, scale: .75 });
+  gsap.set(hovEl,    { opacity: 0, y: 18 });
+
+  /* Entry (not scroll-driven) */
+  gsap.timeline({ delay: .45 })
+    .to(pyrEl, { scale: 1, opacity: 1, y: 0, duration: 1.1, ease: 'power3.out' })
+    .to(hbtChars, { y: '0%', opacity: 1, stagger: .018, duration: .55, ease: 'power2.out' }, '-=.55')
+    .to(hovEl, { opacity: 1, y: 0, duration: .75, ease: 'power2.out' }, '-=.2');
+
+  ScrollTrigger.create({
+    trigger: '#s0', start: 'top top', end: 'bottom bottom', scrub: .9,
+    onUpdate(self) {
+      const p = self.progress;
+      updateHUD(p, 0);
+
+      /* Phase 1: pyramid zoom in */
+      const p1 = eOut(prog(p, 0, .32));
+      gsap.set(pyrEl, { scale: 1 + p1 * 9.5, opacity: Math.max(0, 1 - p1 * .88), rotateY: p1 * 24, z: p1 * 580 });
+
+      /* Phase 2: interior chamber reveals */
+      const p2 = eOut(prog(p, .18, .56));
+      gsap.set(pyrInt, { opacity: p2 * .86, scale: .75 + p2 * .38 });
+
+      /* Phase 3: hero text exits */
+      const p3 = eOut(prog(p, .36, .68));
+      gsap.set(hovEl, { y: -p3 * 40, opacity: 1 - p3 });
+
+      /* Phase 4: bg title fades */
+      gsap.set(hbtEl, { opacity: Math.max(0, 1 - eOut(prog(p, .55, .9)) * .94) });
+
+      /* Phase 5: interior fades as we pass through */
+      if (p > .5) gsap.set(pyrInt, { opacity: (.86 - eOut(prog(p, .5, .78)) * .86) });
+
+      /* Hide scroll indicator quickly */
+      if (p > .04) gsap.set(sciEl, { opacity: Math.max(0, 1 - p * 16) });
+    }
+  });
+
+  /* ── SCENE 01: COSMOVISIÓN ── */
+  const cosmoTxt = document.getElementById('cosmo-txt');
+  const chEl     = document.getElementById('ch');
+  const chChars  = splitChars(chEl);
+  const rh = document.getElementById('rh'),
+        rt = document.getElementById('rt'),
+        rm = document.getElementById('rm'),
+        ri = document.getElementById('ri'),
+        rc = document.getElementById('rc'),
+        ctr = document.getElementById('ctr');
+  let cosmoIn = false;
+
+  gsap.set(chChars, { y: '105%', opacity: 0 });
+
+  /* Ambient rotation via RAF */
+  let calRot = 0;
+  (function ambCal() {
+    calRot += .007;
+    if (ctr) { ctr.style.transform = `rotate(${calRot}deg)`; ctr.style.transformOrigin = '240px 240px'; }
+    requestAnimationFrame(ambCal);
+  })();
+
+  ScrollTrigger.create({
+    trigger: '#s1', start: 'top top', end: 'bottom bottom', scrub: 1.1,
+    onUpdate(self) {
+      const p = self.progress;
+      updateHUD(p, 1);
+
+      const pTxt = eOut(prog(p, 0, .18));
+      gsap.set(cosmoTxt, { opacity: pTxt });
+      if (!cosmoIn && pTxt > .15) {
+        cosmoIn = true;
+        gsap.to(chChars, { y: '0%', opacity: 1, stagger: .016, duration: .5, ease: 'power2.out' });
+      }
+      const pOut = eOut(prog(p, .62, .82));
+      gsap.set(cosmoTxt, { y: -pOut * 58, opacity: pTxt * (1 - pOut) });
+
+      /* Calendar ring 3D separation */
+      const pR = eOut(prog(p, .18, .76));
+      if (rh) { rh.setAttribute('r', String(224 + pR * 88)); rh.setAttribute('opacity', String(.22 + pR * .3)); rh.style.transform = `rotate(${pR * 50}deg)`; rh.style.transformOrigin = '240px 240px'; }
+      if (rt) { rt.setAttribute('r', String(186 + pR * 44)); rt.setAttribute('opacity', String(.32 + pR * .2)); rt.style.transform = `rotate(${-pR * 34}deg)`; rt.style.transformOrigin = '240px 240px'; }
+      if (rm) { rm.setAttribute('r', String(146 + pR * 24)); rm.setAttribute('opacity', String(.28 + pR * .26)); rm.style.transform = `rotate(${pR * 20}deg)`; rm.style.transformOrigin = '240px 240px'; }
+      if (ri) { const r = pR < .5 ? 106 - pR * 20 : 86 + (pR - .5) * 62; ri.setAttribute('r', String(r)); ri.setAttribute('opacity', String(.48 + pR * .3)); }
+      if (rc) { rc.setAttribute('r', String(66 + pR * 12)); rc.setAttribute('opacity', String(.65 + pR * .3)); }
+    }
+  });
+
+  /* ── SCENE 02: CAPAS ── */
+  const lyrTtl = document.getElementById('lyr-ttl');
+  const lhEl   = document.getElementById('lh');
+  const lhChars = splitChars(lhEl);
+  const lyrLgd = document.getElementById('lyr-lgd');
+  const lls = ['gl0','gl1','gl2','gl3'].map(id => document.getElementById(id));
+  const SEPS = [
+    { x: -420, y: 175, r: -10 },
+    { x: -180, y: -85, r: -4 },
+    { x:  180, y:  175, r:   4 },
+    { x:  420, y: -85, r:  10 }
+  ];
+  let lyrIn = false;
+
+  gsap.set(lhChars, { y: '105%', opacity: 0 });
+  gsap.set(lyrTtl, { opacity: 0 });
+  gsap.set(lyrLgd, { opacity: 0 });
+  lls.forEach(l => { if (l) gsap.set(l, { x: 0, y: 0, rotate: 0, opacity: 0 }); });
+
+  ScrollTrigger.create({
+    trigger: '#s2', start: 'top top', end: 'bottom bottom', scrub: 1.2,
+    onUpdate(self) {
+      const p = self.progress;
+      updateHUD(p, 2);
+
+      const pT = eOut(prog(p, 0, .14));
+      gsap.set(lyrTtl, { opacity: pT });
+      if (!lyrIn && pT > .18) {
+        lyrIn = true;
+        gsap.to(lhChars, { y: '0%', opacity: 1, stagger: .02, duration: .5, ease: 'power2.out' });
+      }
+
+      /* Layers fade in */
+      const pFi = eOut(prog(p, .06, .22));
+      lls.forEach(l => { if (l) gsap.set(l, { opacity: pFi }); });
+
+      /* Explosion phase */
+      const pEx = eOut(prog(p, .22, .72));
+      const pRj = eOut(prog(p, .8, .97));
+      const ex  = pEx * (1 - pRj);
+
+      lls.forEach((l, i) => {
+        if (!l) return;
+        const s = SEPS[i];
+        gsap.set(l, {
+          x: ex * s.x, y: ex * s.y,
+          rotate: ex * s.r,
+          scale: 1 + ex * .05 * (i + 1) / 4,
+          opacity: Math.max(0, pFi * (1 - pRj * .6))
+        });
+      });
+
+      /* Legend */
+      gsap.set(lyrLgd, { opacity: eOut(prog(p, .42, .62)) * (1 - eOut(prog(p, .8, .96))) });
+
+      /* Title shrinks as explosion happens, then exits */
+      const pShrink = eOut(prog(p, .18, .55));
+      const pTout   = eOut(prog(p, .76, .92));
+      gsap.set(lyrTtl, {
+        y:     -pTout * 50,
+        scale: 1 - pShrink * 0.42,
+        opacity: pT * (1 - pTout)
+      });
+    }
+  });
+
+  /* ── SCENE 03: GLYPH ── */
+  const gphTxt = document.getElementById('gph-txt');
+  const ghEl   = document.getElementById('gh');
+  const ghChars = splitChars(ghEl);
+  const annotEl = document.getElementById('annot');
+  const gst = document.getElementById('gt'),
+        grl = document.getElementById('gr'),
+        gpg = document.getElementById('gp');
+  let gphIn = false;
+
+  gsap.set(ghChars, { y: '105%', opacity: 0 });
+  gsap.set(gphTxt, { opacity: 0 });
+  gsap.set(annotEl, { opacity: 0 });
+  [gst, grl, gpg].forEach(l => { if (l) gsap.set(l, { x: 0, y: 0, opacity: 0 }); });
+
+  ScrollTrigger.create({
+    trigger: '#s3', start: 'top top', end: 'bottom bottom', scrub: 1,
+    onUpdate(self) {
+      const p = self.progress;
+      updateHUD(p, 3);
+
+      const pT = eOut(prog(p, 0, .18));
+      gsap.set(gphTxt, { opacity: pT });
+      if (!gphIn && pT > .2) {
+        gphIn = true;
+        gsap.to(ghChars, { y: '0%', opacity: 1, stagger: .025, duration: .5, ease: 'power2.out' });
+      }
+
+      const pFi = eOut(prog(p, .06, .22));
+      [gst, grl, gpg].forEach(l => { if (l) gsap.set(l, { opacity: pFi }); });
+
+      const pD = eOut(prog(p, .22, .72), 2.5);
+      if (gst) gsap.set(gst, { x: -pD * 180, y:  pD * 28, scale: 1 - pD * .04 });
+      if (grl) gsap.set(grl, { x:  pD * 18,  y: -pD * 18, scale: 1 + pD * .018 });
+      if (gpg) gsap.set(gpg, { x:  pD * 160, y: -pD * 40, scale: 1 + pD * .055 });
+
+      gsap.set(annotEl, { opacity: eOut(prog(p, .3, .56)) * (1 - eOut(prog(p, .78, .95))) });
+
+      const pTout = eOut(prog(p, .76, .94));
+      gsap.set(gphTxt, { y: -pTout * 50, opacity: pT * (1 - pTout) });
+    }
+  });
+
+  /* ── SCENE 04: ASTRONOMÍA ── */
+  const astroTxt = document.getElementById('astro-txt');
+  const ahEl     = document.getElementById('ah');
+  const ahChars  = splitChars(ahEl);
+  const astroObs = document.getElementById('astro-obs');
+  const codexImg = document.getElementById('codex-img');
+  let astroIn = false;
+
+  gsap.set(ahChars,  { y: '105%', opacity: 0 });
+  gsap.set(astroTxt, { opacity: 0 });
+  gsap.set(astroObs, { opacity: 0, scale: 0.65 });
+  gsap.set(codexImg, { opacity: 0, y: 32 });
+
+  ScrollTrigger.create({
+    trigger: '#s4', start: 'top top', end: 'bottom bottom', scrub: 1.1,
+    onUpdate(self) {
+      const p = self.progress;
+      updateHUD(p, 4);
+
+      const pT = eOut(prog(p, 0, .18));
+      gsap.set(astroTxt, { opacity: pT });
+      if (!astroIn && pT > .15) {
+        astroIn = true;
+        gsap.to(ahChars, { y: '0%', opacity: 1, stagger: .02, duration: .5, ease: 'power2.out' });
+      }
+
+      const pObs = eOut(prog(p, .02, .32));
+      gsap.set(astroObs, { opacity: pObs, scale: 0.65 + pObs * 0.38 });
+
+      const pCod = eOut(prog(p, .40, .66));
+      gsap.set(codexImg, { opacity: pCod * 0.9, y: 32 - pCod * 32 });
+
+      const pTout = eOut(prog(p, .76, .92));
+      gsap.set(astroTxt, { y: -pTout * 50, opacity: pT * (1 - pTout) });
+    }
+  });
+
+  /* ── SCENE 05: POPOL VUH ── */
+  const pvuhTxt  = document.getElementById('pvuh-txt');
+  const phEl     = document.getElementById('ph');
+  const phChars  = splitChars(phEl);
+  const ceibaImg = document.getElementById('ceiba-img');
+  const xibaImg  = document.getElementById('xibalba-img');
+  const twinsImg = document.getElementById('twins-img');
+  let pvuhIn = false;
+
+  gsap.set(phChars,  { y: '105%', opacity: 0 });
+  gsap.set(pvuhTxt,  { opacity: 0 });
+  gsap.set(ceibaImg, { opacity: 0, y: 55 });
+  gsap.set(xibaImg,  { opacity: 0, y: 38 });
+  gsap.set(twinsImg, { opacity: 0, x: 28 });
+
+  ScrollTrigger.create({
+    trigger: '#s5', start: 'top top', end: 'bottom bottom', scrub: 1.1,
+    onUpdate(self) {
+      const p = self.progress;
+      updateHUD(p, 5);
+
+      const pT = eOut(prog(p, 0, .18));
+      gsap.set(pvuhTxt, { opacity: pT });
+      if (!pvuhIn && pT > .15) {
+        pvuhIn = true;
+        gsap.to(phChars, { y: '0%', opacity: 1, stagger: .02, duration: .5, ease: 'power2.out' });
+      }
+
+      const pCeiba = eOut(prog(p, .04, .34));
+      gsap.set(ceibaImg, { opacity: pCeiba, y: 55 - pCeiba * 55 });
+
+      const pXib = eOut(prog(p, .36, .60));
+      gsap.set(xibaImg, { opacity: pXib * 0.85, y: 38 - pXib * 38 });
+
+      const pTwins = eOut(prog(p, .52, .72));
+      gsap.set(twinsImg, { opacity: pTwins * 0.88, x: 28 - pTwins * 28 });
+
+      const pTout = eOut(prog(p, .76, .92));
+      gsap.set(pvuhTxt, { y: -pTout * 50, opacity: pT * (1 - pTout) });
+    }
+  });
+
+  /* ── SCENE 06: CIUDADES ── */
+  const citiesTxt = document.getElementById('cities-txt');
+  const cihEl     = document.getElementById('cih');
+  const cihChars  = splitChars(cihEl);
+  const tikalImg  = document.getElementById('tikal-img');
+  const copanImg  = document.getElementById('copan-img');
+  let citiesIn = false;
+
+  gsap.set(cihChars,  { y: '105%', opacity: 0 });
+  gsap.set(citiesTxt, { opacity: 0 });
+  gsap.set(tikalImg,  { opacity: 0, scale: 0.78 });
+  gsap.set(copanImg,  { opacity: 0, x: 28 });
+
+  ScrollTrigger.create({
+    trigger: '#s6', start: 'top top', end: 'bottom bottom', scrub: 1.1,
+    onUpdate(self) {
+      const p = self.progress;
+      updateHUD(p, 6);
+
+      const pT = eOut(prog(p, 0, .18));
+      gsap.set(citiesTxt, { opacity: pT });
+      if (!citiesIn && pT > .15) {
+        citiesIn = true;
+        gsap.to(cihChars, { y: '0%', opacity: 1, stagger: .02, duration: .5, ease: 'power2.out' });
+      }
+
+      const pTikal = eOut(prog(p, .02, .34));
+      gsap.set(tikalImg, { opacity: pTikal, scale: 0.78 + pTikal * 0.27 });
+
+      const pCopan = eOut(prog(p, .40, .64));
+      gsap.set(copanImg, { opacity: pCopan * 0.88, x: 28 - pCopan * 28 });
+
+      const pTout = eOut(prog(p, .76, .92));
+      gsap.set(citiesTxt, { y: -pTout * 50, opacity: pT * (1 - pTout) });
+    }
+  });
+
+  /* ── SCENE 07: COLAPSO ── */
+  const collapseTxt = document.getElementById('collapse-txt');
+  const collhEl     = document.getElementById('collh');
+  const collhChars  = splitChars(collhEl);
+  const collapseBgImg = document.getElementById('collapse-bg-img');
+  const stelaDecay  = document.getElementById('stela-decay');
+  let collapseIn = false;
+
+  gsap.set(collhChars,  { y: '105%', opacity: 0 });
+  gsap.set(collapseTxt, { opacity: 0 });
+  if (collapseBgImg) gsap.set(collapseBgImg, { opacity: 0 });
+  gsap.set(stelaDecay, { opacity: 0, x: 28 });
+
+  ScrollTrigger.create({
+    trigger: '#s7', start: 'top top', end: 'bottom bottom', scrub: 1,
+    onUpdate(self) {
+      const p = self.progress;
+      updateHUD(p, 7);
+
+      const pBg = eOut(prog(p, 0, .50));
+      if (collapseBgImg) gsap.set(collapseBgImg, { opacity: pBg * 0.40 });
+
+      const pT = eOut(prog(p, 0, .22));
+      gsap.set(collapseTxt, { opacity: pT });
+      if (!collapseIn && pT > .15) {
+        collapseIn = true;
+        gsap.to(collhChars, { y: '0%', opacity: 1, stagger: .025, duration: .6, ease: 'power2.out' });
+      }
+
+      const pDecay = eOut(prog(p, .38, .62));
+      gsap.set(stelaDecay, { opacity: pDecay * 0.82, x: 28 - pDecay * 28 });
+
+      const pTout = eOut(prog(p, .80, .96));
+      gsap.set(collapseTxt, { opacity: pT * (1 - pTout) });
+      if (collapseBgImg) gsap.set(collapseBgImg, { opacity: pBg * 0.40 * (1 - pTout * 0.55) });
+    }
+  });
+
+  /* ── FOOTER ── */
+  ScrollTrigger.create({
+    trigger: '#footer-s', start: 'top 85%', once: true,
+    onEnter() { gsap.to('#ftt', { opacity: 1, y: 0, duration: 1.1, ease: 'power3.out' }); }
+  });
+
+  /* ── GLOBAL PROGRESS BAR ── */
+  ScrollTrigger.create({
+    trigger: document.body, start: 'top top', end: 'bottom bottom',
+    onUpdate(self) {
+      const pbf = document.getElementById('pbf');
+      if (pbf) pbf.style.transform = `scaleX(${self.progress})`;
+      const ppct = document.getElementById('ppct');
+      if (ppct) ppct.textContent = Math.round(self.progress * 100) + '%';
+    }
+  });
+}
+
+/* Boot */
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(init, 60));
+} else {
+  setTimeout(init, 60);
+}
+</script>
+
+<!-- ═══════════════════════════════════════════
+     HIGGSFIELD ASSET INTEGRATION — 9/9 assets
+═══════════════════════════════════════════ -->
+<script>
+(function injectAssets() {
+  const CDN = 'https://d8j0ntlcm91z4.cloudfront.net/user_3DMMspJgesdXCTfqSTwAi7QLCMp/';
+  const A = {
+    video:         CDN + 'hf_20260627_223242_7eec03bf-3056-4c10-8d9d-8adb7a73550a.mp4',
+    pyramid:       CDN + 'hf_20260627_223215_6e8d4a94-8780-44cb-9f1c-ab406f9d84b0.png',
+    calendar:      CDN + 'hf_20260627_223218_5a8638d4-a19b-476b-a202-0a679e599446.png',
+    layer0:        CDN + 'hf_20260627_223433_165282d9-e9bf-4165-8b1b-6ef341c893c9.png',
+    layer1:        CDN + 'hf_20260627_223436_60842881-c4db-4e6c-9096-c0f431b1fc63.png',
+    layer2:        CDN + 'hf_20260627_223440_c68a38f0-09b7-4f03-ae38-44569de17b10.png',
+    layer3:        CDN + 'hf_20260627_223443_a758964f-0017-4ecd-8511-a5ec71836f7e.png',
+    relief:        CDN + 'hf_20260627_223447_70e40fd3-e640-4c05-a49d-e182757ef018.png',
+    pigment:       CDN + 'hf_20260627_223450_5207c46c-e3b1-40be-9681-7a18a7956bc8.png',
+    observatory:   CDN + 'hf_20260627_232255_98cd1265-663b-40f7-9e05-ade1e0695fe7.png',
+    codex:         CDN + 'hf_20260627_232259_1e18708d-0a96-4ce8-b740-3d72dfaa0463.png',
+    ceiba:         CDN + 'hf_20260627_232303_88fd6264-fd98-4672-b487-fcece3ed4b8d.png',
+    xibalba:       CDN + 'hf_20260627_232307_15268efb-0eb4-48a8-86c6-cd9f387ae7da.png',
+    tikal:         CDN + 'hf_20260627_232310_e31a092a-adcf-476c-88bf-20018d0d5509.png',
+    copan:         CDN + 'hf_20260627_232314_7179fd19-73ac-4711-abd7-3a9530cd31f7.png',
+    jungleTemple:  CDN + 'hf_20260627_232317_056659c9-8de3-4818-9d42-afc5758e16c3.png',
+    stelaDecay:    CDN + 'hf_20260627_232319_0febb351-87d4-4b62-a758-a3bc818f9fab.png',
+    twins:         CDN + 'hf_20260627_232322_8f4cd1d6-70be-4140-b2f5-16b7a8096a9a.png',
+  };
+
+  /* ── Asset 01: Hero video background ── */
+  const heroPin = document.querySelector('#s0 .pin');
+  if (heroPin) {
+    const vid = document.createElement('video');
+    vid.id = 'hero-video';
+    Object.assign(vid, { autoplay: true, loop: true, muted: true, playsInline: true });
+    vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28;z-index:0;pointer-events:none;';
+    const src = document.createElement('source');
+    src.src = A.video; src.type = 'video/mp4';
+    vid.appendChild(src);
+    heroPin.insertBefore(vid, heroPin.firstChild);
+    // Seamless loop: crossfade opacity at both ends so the restart is invisible
+    const VID_MAX = 0.28, FADE = 1.8;
+    vid.addEventListener('timeupdate', () => {
+      if (!vid.duration) return;
+      const t = vid.currentTime, d = vid.duration;
+      const fadeIn  = Math.min(1, t / FADE);
+      const fadeOut = Math.min(1, (d - t) / FADE);
+      vid.style.opacity = (Math.min(fadeIn, fadeOut) * VID_MAX).toFixed(3);
+    });
+  }
+
+  /* ── Asset 02: Pyramid wireframe (container #pyr is animated by GSAP, children safe to swap) ── */
+  const pyr = document.getElementById('pyr');
+  if (pyr) {
+    const img = new Image();
+    img.src = A.pyramid; img.alt = 'Pirámide Maya — Higgsfield render';
+    img.style.cssText = 'width:100%;height:100%;object-fit:contain;max-width:540px;max-height:540px;display:block;';
+    pyr.innerHTML = '';
+    pyr.appendChild(img);
+  }
+
+  /* ── Asset 03: Calendar — real image behind SVG rings (rings still animate) ── */
+  const calWrap = document.getElementById('cal-wrap');
+  const csvg = document.getElementById('csvg');
+  if (calWrap && csvg) {
+    calWrap.style.position = 'relative';
+    const img = new Image();
+    img.src = A.calendar; img.alt = 'Calendario Maya — Higgsfield render';
+    img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.42;z-index:0;pointer-events:none;';
+    calWrap.insertBefore(img, csvg);
+    csvg.style.cssText = (csvg.getAttribute('style') || '') + ';position:relative;z-index:1;';
+  }
+
+  /* ── Assets 04–07: Architecture layers — image fills entire card ── */
+  [['gl0', A.layer0], ['gl1', A.layer1], ['gl2', A.layer2], ['gl3', A.layer3]].forEach(([id, url]) => {
+    const lvis = document.querySelector('#' + id + ' .lvis');
+    if (!lvis) return;
+    const img = new Image();
+    img.src = url;
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;opacity:.82;';
+    lvis.innerHTML = '';
+    lvis.appendChild(img);
+  });
+
+  /* ── Asset 10: Stone base #gt — raw basalt texture ── */
+  const gt = document.getElementById('gt');
+  if (gt) {
+    const img = new Image();
+    img.src = CDN + 'hf_20260627_225523_9918c3e9-9b00-4f53-8ade-fe362ae025d2.png';
+    img.alt = 'Piedra caliza base';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+    gt.innerHTML = '';
+    gt.appendChild(img);
+  }
+
+  /* ── Asset 08: Stela relief layer (#gr animated by GSAP) ── */
+  const gr = document.getElementById('gr');
+  if (gr) {
+    const img = new Image();
+    img.src = A.relief; img.alt = 'Relieve grabado Maya';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+    gr.innerHTML = '';
+    gr.appendChild(img);
+  }
+
+  /* ── Asset 09: Stela pigment layer (#gp animated by GSAP) ── */
+  const gp = document.getElementById('gp');
+  if (gp) {
+    const img = new Image();
+    img.src = A.pigment; img.alt = 'Pigmento mineral Maya';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;mix-blend-mode:screen;opacity:.72;';
+    gp.innerHTML = '';
+    gp.appendChild(img);
+  }
+
+  /* ── Scene 04: Observatory ── */
+  function injectImg(containerId, src, alt, extraStyle) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const img = new Image();
+    img.src = src; img.alt = alt || '';
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;' + (extraStyle || '');
+    el.appendChild(img);
+  }
+
+  const astroObsEl = document.getElementById('astro-obs');
+  if (astroObsEl) {
+    const img = new Image();
+    img.src = A.observatory; img.alt = 'El Caracol — Observatorio Maya';
+    img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;';
+    astroObsEl.appendChild(img);
+  }
+
+  injectImg('codex-img',   A.codex,       'Códice de Dresde', '');
+  injectImg('ceiba-img',   A.ceiba,       'Ceiba Cósmica Maya', '');
+  injectImg('xibalba-img', A.xibalba,     'Xibalbá — Inframundo Maya', '');
+  injectImg('twins-img',   A.twins,       'Héroes Gemelos Maya', '');
+
+  const tikalEl = document.getElementById('tikal-img');
+  if (tikalEl) {
+    const img = new Image();
+    img.src = A.tikal; img.alt = 'Tikal — Ciudad Maya';
+    img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;';
+    tikalEl.appendChild(img);
+  }
+
+  injectImg('copan-img',    A.copan,       'Escalera Jeroglífica de Copán', '');
+
+  const cbgImg = document.getElementById('collapse-bg-img');
+  if (cbgImg) cbgImg.src = A.jungleTemple;
+
+  const ftrBgImg = document.getElementById('ftr-bg-img');
+  if (ftrBgImg) ftrBgImg.src = A.tikal;
+
+  injectImg('stela-decay',  A.stelaDecay,  'Estela Maya deteriorada', '');
+})();
+</script>
+</body>
+</html>
